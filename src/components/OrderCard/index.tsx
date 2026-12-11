@@ -1,153 +1,103 @@
 import './styles.scss';
-import {Item} from "../../types/item";
-import {useStoreActions, useStoreState} from "../../store/hooks";
+import { useState } from 'react';
+import { useStoreActions, useStoreState } from "../../store/hooks";
 import { BsTrash3Fill } from "react-icons/bs";
-import { Order } from '../../types/order';
-import { v4 as uuidv4} from 'uuid';
-import Swal from 'sweetalert2';
+import { MAX_QUANTITY, MIN_QUANTITY, formatCurrency, itemTotal } from '../../utils/order';
+import { alert, confirm, toast } from '../../utils/notify';
 
 export const OrderCard = () => {
-    const items: Item[] = useStoreState((state) => state.items);
-    const totalPrice: number = useStoreState((state) => state.totalPrice);
+    const items = useStoreState((state) => state.items);
+    const totalPrice = useStoreState((state) => state.totalPrice);
 
     const removeItem = useStoreActions((actions) => actions.removeItem);
-    const updateItem = useStoreActions((actions) => actions.updateItem);
+    const changeQuantity = useStoreActions((actions) => actions.changeQuantity);
     const clearOrder = useStoreActions((actions) => actions.clearOrder);
-    const saveOrder = useStoreActions((actions) => actions.saveOrder)
+    const saveOrder = useStoreActions((actions) => actions.saveOrder);
 
-    const handleQuantityChange = (item: Item, quantity: number) => {
-        item.quantity = quantity;
-        updateItem(item,);
-    }
+    const [isSaving, setIsSaving] = useState(false);
+    const isEmpty = items.length === 0;
 
-    const handleRemoveItemByOrder = async (item: Item) => {
-        const Toast = Swal.mixin({
-			toast: true,
-			position: "top-end",
-			showConfirmButton: false,
-			timer: 3000,
-			timerProgressBar: true,
-			didOpen: (toast) => {
-                toast.onmouseenter = Swal.stopTimer;
-                toast.onmouseleave = Swal.resumeTimer;
-            }
-        });
-        Toast.fire({
-            icon: "success",
-            title: "O item foi removido do pedido com sucesso."
-        });
-        removeItem(item);
-    }
+    const handleRemoveItem = (id: string, name: string) => {
+        removeItem(id);
+        toast('success', `${name} foi removido do pedido.`);
+    };
 
     const handleCancelOrder = async () => {
-        if (!items.length) {
-            const Toast = Swal.mixin({
-                toast: true,
-                position: "top-end",
-                showConfirmButton: false,
-                timer: 3000,
-                timerProgressBar: true,
-                didOpen: (toast) => {
-                    toast.onmouseenter = Swal.stopTimer;
-                    toast.onmouseleave = Swal.resumeTimer;
-                }
-            });
-            Toast.fire({
-                icon: "error",
-                title: "Não há nenhum item no seu carrinho."
-            });
+        if (isEmpty) {
+            toast('info', 'Não há nenhum item no pedido.');
             return;
         }
-        const { value: accept } = await Swal.fire({
-            title: 'Você tem certeza?',
-            text: 'Você tem certeza que deseja remover todos os itens do carrinho?',
-            icon: 'warning',
-            confirmButtonColor: "#99582a",
-            reverseButtons: true,
-            showCancelButton: true,
-            focusConfirm: true,
+        const accepted = await confirm('Esvaziar o pedido?', 'Todos os itens serão removidos.', 'Esvaziar');
+        if (!accepted) return;
+        clearOrder();
+        toast('success', 'O pedido foi esvaziado.');
+    };
 
-        });
-        if (accept) {
-            Swal.fire({
-                text: "O carrinho foi esvaziado.",
-                confirmButtonColor: "#99582a"
-            })
-            clearOrder();
-        }
-    }
+    const handleSaveOrder = async () => {
+        if (isEmpty || isSaving) return;
+        const accepted = await confirm('Finalizar pedido?', `Total: ${formatCurrency(totalPrice)}`, 'Finalizar');
+        if (!accepted) return;
 
-    const handleSaveOrder = async (items: Item[]) => {
-        const order: Order = {
-            id: uuidv4(),
-            items: items,
-            totalPrice: totalPrice,
+        setIsSaving(true);
+        try {
+            await saveOrder();
+            alert('success', 'Pedido realizado com sucesso!');
+        } catch {
+            alert('error', 'Não foi possível enviar o pedido. Seus itens continuam no carrinho, tente novamente.');
+        } finally {
+            setIsSaving(false);
         }
-        saveOrder(order);
-        const { value: accept } = await Swal.fire({
-            title: 'Confirmar pedido?',
-            text: 'Você deseja confirmar o pedido?',
-            icon: 'question',
-            confirmButtonColor: "#99582a",
-            reverseButtons: true,
-            showCancelButton: true,
-            focusConfirm: true,
-
-        });
-        if (accept) {
-            Swal.fire({
-                text: "O pedido foi realizado com sucesso.",
-                confirmButtonColor: "#99582a"
-            });
-            clearOrder();
-        }
-    }
+    };
 
     return (
-        <section className='order-container'>
+        <section className='order-container' aria-labelledby='order-title'>
             <article>
-                <span className='order-title'>Pedido</span>
-                
+                <h2 className='order-title' id='order-title'>Pedido</h2>
+
                 <table className="table table-hover">
                     <thead>
                         <tr className='table-header-row'>
                             <th scope="col" className='table-header-title'>#</th>
                             <th scope="col" className='table-header-title'>Descrição</th>
-                            <th scope="col" className='table-header-title'>Un.</th>
-                            <th scope="col" className='table-header-title'>Valor Un.</th>
-                            <th scope="col" className='table-header-title'>Valor total</th>
-                            <th scope="col" className='table-header-title'></th>
+                            <th scope="col" className='table-header-title'>Qtd.</th>
+                            <th scope="col" className='table-header-title'>Valor un.</th>
+                            <th scope="col" className='table-header-title'>Total</th>
+                            <th scope="col" className='table-header-title'><span className='sr-only'>Ações</span></th>
                         </tr>
                     </thead>
                     <tbody>
-                        {items.length <= 0 && (
-                        <tr className='table-body-row table-body-empty'>
-                            <span className='without-item'>Não há nenhum item na lista.</span>
-                        </tr>
+                        {isEmpty && (
+                            <tr className='table-body-row table-body-empty'>
+                                <td colSpan={6} className='without-item'>Não há nenhum item no pedido.</td>
+                            </tr>
                         )}
-                        {items.length > 0 && items.map((item, index) => (
-                        <tr
-                        className='table-body-row'
-                        key={item.id}>
-                            <th scope="row" className='table-body-item'>{index+1}</th>
-                            <td className='table-body-item'>{item.product?.name}</td>
-                            <td className='table-body-item'>
-                                <input 
-                                type="number" 
-                                min="1"
-                                max="10"
-                                className="input-quantity" value={item.quantity}
-                                onChange={(event) => handleQuantityChange(item, Number(event.target.value))}
-                                />
-                            </td>
-                            <td className='table-body-item'>RS: {item.product.price.toFixed(2)}</td>
-                            <td className='table-body-item'>RS: {(item.product.price * item.quantity).toFixed(2)}</td>
-                            <td className='table-body-item'>
-                                <button className="btn-remove" onClick={() => handleRemoveItemByOrder(item)}>
-                                    <BsTrash3Fill color='#ff0000' className='icon' />
-                                </button>
-                            </td>
-                        </tr>
+                        {items.map((item, index) => (
+                            <tr className='table-body-row' key={item.id}>
+                                <th scope="row" className='table-body-item'>{index + 1}</th>
+                                <td className='table-body-item'>{item.product.name}</td>
+                                <td className='table-body-item'>
+                                    <input
+                                        type="number"
+                                        min={MIN_QUANTITY}
+                                        max={MAX_QUANTITY}
+                                        className="input-quantity"
+                                        aria-label={`Quantidade de ${item.product.name}`}
+                                        value={item.quantity}
+                                        onChange={(event) => changeQuantity({ id: item.id, quantity: Number(event.target.value) })}
+                                    />
+                                </td>
+                                <td className='table-body-item'>{formatCurrency(item.product.price)}</td>
+                                <td className='table-body-item'>{formatCurrency(itemTotal(item))}</td>
+                                <td className='table-body-item'>
+                                    <button
+                                        type='button'
+                                        className="btn-remove"
+                                        aria-label={`Remover ${item.product.name} do pedido`}
+                                        onClick={() => handleRemoveItem(item.id, item.product.name)}>
+                                        <BsTrash3Fill color='#ff0000' className='icon' aria-hidden='true' />
+                                    </button>
+                                </td>
+                            </tr>
                         ))}
                     </tbody>
                 </table>
@@ -155,18 +105,22 @@ export const OrderCard = () => {
             <div className='order-footer'>
                 <div className='order-price'>
                     <span className='order-total'>Total:</span>
-                    <span className='order-total'>{totalPrice.toFixed(2)}</span>
+                    <span className='order-total' data-testid='order-total'>{formatCurrency(totalPrice)}</span>
                 </div>
                 <div className='btn-container'>
-                    <button 
+                    <button
+                        type='button'
                         className='btn-cancel'
+                        disabled={isSaving}
                         onClick={handleCancelOrder}>Cancelar</button>
-                    <button 
+                    <button
+                        type='button'
                         className='btn-save'
-                        disabled={items.length == 0}
-                        onClick={() => handleSaveOrder(items)}>Finalizar Pedido!</button>
+                        disabled={isEmpty || isSaving}
+                        aria-busy={isSaving}
+                        onClick={handleSaveOrder}>{isSaving ? 'Enviando…' : 'Finalizar pedido'}</button>
                 </div>
             </div>
         </section>
-    )
-}
+    );
+};

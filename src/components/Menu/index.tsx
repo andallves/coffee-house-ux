@@ -1,64 +1,53 @@
 import './styles.scss';
-import {Product} from "../../types/product.ts";
-import {MenuItem} from "../MenuItem";
-import {useStoreActions, useStoreState} from "../../store/hooks";
-import { useEffect } from 'react';
+import { Product } from "../../types/product.ts";
+import { MenuItem } from "../MenuItem";
+import { useStoreActions, useStoreState } from "../../store/hooks";
 import { productsData } from '../../data/products.ts';
-import { Item } from '../../types/item.ts';
-import Swal from 'sweetalert2'
+import { MAX_QUANTITY, addProductToItems } from '../../utils/order.ts';
+import { toast } from '../../utils/notify.ts';
 
+interface MenuProps {
+	products?: Product[];
+}
 
-export const Menu = () => {
-	const items: Item[] = useStoreState(state => state.items);
-	const addItem = useStoreActions(action => action.addItem);
-	const updateItem = useStoreActions(action => action.updateItem);
-	const products: Product[] = productsData;
+export const Menu = ({ products = productsData }: MenuProps) => {
+	const items = useStoreState((state) => state.items);
+	const addProduct = useStoreActions((actions) => actions.addProduct);
 
-	useEffect(() => {
-		
-	})
-	
 	const handleClickAddItem = (product: Product): void => {
-		const itemAdded = items.find(item => item.product.id === product.id);
+		const { result, items: next } = addProductToItems(items, product);
 
-		if (itemAdded) {
-			itemAdded.addOneMoreItem();
-			updateItem(itemAdded);
+		if (result === 'limit') {
+			toast('warning', `Limite de ${MAX_QUANTITY} unidades de ${product.name} por pedido.`);
 			return;
 		}
 
-		const newItem: Item = new Item(product);
-		addItem(newItem);
-		const Toast = Swal.mixin({
-			toast: true,
-			position: "top-end",
-			showConfirmButton: false,
-			timer: 3000,
-			timerProgressBar: true,
-			didOpen: (toast) => {
-				toast.onmouseenter = Swal.stopTimer;
-				toast.onmouseleave = Swal.resumeTimer;
-			}
-		});
-		Toast.fire({
-			icon: "success",
-			title: "O item foi adicionado ao pedido com sucesso."
-		});
-		return;
-	}
-	
+		addProduct(product);
+
+		if (result === 'added') {
+			toast('success', `${product.name} foi adicionado ao pedido.`);
+			return;
+		}
+		const quantity = next.find((item) => item.product.id === product.id)?.quantity;
+		toast('success', `Agora são ${quantity} unidades de ${product.name}.`);
+	};
+
 	return (
-		<div className='menu-container'>
-			<h3 className='menu-title'>Cardápio</h3>
-			
-			<div className='menu-items'>
-			{products.length > 0 && products.map((product) => (
-				<MenuItem 
-					key={product.id} 
-					product={product} 
-					onClickButton={() => handleClickAddItem(product)}></MenuItem>
-			))}
-			</div>
-		</div>
-	)
-}
+		<section className='menu-container' aria-labelledby='menu-title'>
+			<h2 className='menu-title' id='menu-title'>Cardápio</h2>
+
+			{products.length === 0 ? (
+				<p className='menu-empty'>Nenhum produto disponível no momento.</p>
+			) : (
+				<div className='menu-items'>
+					{products.map((product) => (
+						<MenuItem
+							key={product.id}
+							product={product}
+							onClickButton={() => handleClickAddItem(product)} />
+					))}
+				</div>
+			)}
+		</section>
+	);
+};
