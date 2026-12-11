@@ -5,9 +5,9 @@ export const Header = () => {
 		<header className='header-container'>
 			<h1 className='header-title'>Coffee House</h1>
 			<div className='header-divider'>
-				<img src='img/divider.png' alt='divisor'/>
+				<img src='/img/divider.png' alt='' />
 			</div>
-			<span className='header-description'>Um refúgio para amantes de café, aroma e aconchego em cada xícara.</span>
+			<p className='header-description'>Um refúgio para amantes de café, aroma e aconchego em cada xícara.</p>
 		</header>
-	)
-}
+	);
+};

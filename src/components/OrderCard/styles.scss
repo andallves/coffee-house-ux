@@ -150,7 +150,7 @@
                     .table-body-item {
                         font-size: .8rem;
 
-                        @media (min-width> 768px) {
+                        @media (min-width: 768px) {
                             font-size: 1rem;
                         }
 
@@ -252,4 +252,34 @@
             }
         }
     }
+}
+// Colunas em grid: as larguras em % com flex + padding estouravam a linha
+// e cortavam a quantidade e os valores.
+.order-container article .table > thead .table-header-row,
+.order-container article .table > tbody .table-body-row:not(.table-body-empty) {
+    display: grid;
+    grid-template-columns: 1.4rem minmax(0, 1.4fr) 3.8rem minmax(0, 1fr) minmax(0, 1fr) 2rem;
+    align-items: center;
+    gap: .4rem;
+
+    // as larguras fixas por coluna (nth-child) não valem dentro do grid
+    th,
+    td {
+        width: auto !important;
+        padding: 6px 2px;
+        font-size: .85rem;
+    }
+}
+
+.order-container article .table > tbody .table-body-row .table-body-item .input-quantity {
+    min-width: 3.6rem;
+    padding: .2rem .3rem;
+    border: 1px solid var(--chocolate);
+    border-radius: .4rem;
+    font-size: .9rem;
+}
+
+.order-container article .table > tbody .table-body-empty .without-item {
+    width: 100%;
+    text-align: center;
 }

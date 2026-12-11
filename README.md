@@ -23,7 +23,7 @@
 ## 💻 Tecnologias Utilizadas
 - **React**: Biblioteca para construção de interfaces de usuário.
 - **TypeScript:** Superset de JavaScript que adiciona tipagem estática.
-- **Sweatalert:** Biblioteca para tratamento de respostas ao usuário.
+- **SweetAlert2:** Biblioteca para tratamento de respostas ao usuário.
 - **Easy-Peasy:** Biblioteca para gerenciamento de estado global, simplificando a estrutura e ações.
 - **Axios:** Cliente HTTP para realizar requisições à API.
 ## 📃 Pré-requisitos
@@ -35,8 +35,8 @@ Antes de começar, você vai precisar ter as seguintes ferramentas instaladas:
 1. Clone o repositório:
 
 ```bash
-  git clone https://github.com/seu-usuario/seu-projeto.git
-  cd seu-projeto
+  git clone https://github.com/andallves/coffee-house-ux.git
+  cd coffee-house-ux
 ```
 2. Instale as dependências do projeto:
 
@@ -52,26 +52,30 @@ ou, se estiver usando yarn:
 1. Executar o projeto em desenvolvimento:
 
 ```bash
-npm start
+npm run dev
 ```
-ou com yarn:
+O projeto estará disponível em http://localhost:5173.
+
+2. Rodar os testes unitários (Vitest + Testing Library):
 
 ```bash
-yarn start
+npm test
 ```
-O projeto estará disponível em http://localhost:3000.
 
-2. Build para produção:
+3. Build para produção:
 
 ```bash
 npm run build
 ```
-ou com yarn:
+Os arquivos de build ficam na pasta `dist`.
+
+### Enviando pedidos para uma API
+Por padrão o envio do pedido é simulado. Para enviar a uma API real, crie um arquivo `.env` (veja o `.env.example`)
+com a URL base; o pedido é enviado com `POST /orders`:
 
 ```bash
-yarn build
+VITE_API_URL=https://sua-api.com
 ```
-Os arquivos de build estarão na pasta build.
 
 ## 💠 Estrutura do Projeto
 Aqui está uma visão geral da estrutura do projeto, com uma breve descrição das pastas e arquivos principais.
@@ -84,9 +88,12 @@ Aqui está uma visão geral da estrutura do projeto, com uma breve descrição d
 │   ├── assets          # Imagens e recursos estáticos
 │   ├── components      # Componentes React reutilizáveis
 │   ├── data            # Dados mocados do projeto
+│   ├── services        # Chamadas HTTP (envio do pedido)
 │   ├── store           # Configuração do Easy-Peasy para gerenciamento de estado
 │   ├── template        # Componentes relacionado ao template da tela
+│   ├── test            # Configuração e utilitários dos testes
 │   ├── types           # Contem os types
+│   ├── utils           # Regras do pedido (quantidade, totais, formatação) e avisos
 │   └── App.tsx         # Componente raiz do aplicativo
 ├── README.md           # Documentação do projeto
 └── package.json        # Configurações do projeto e dependências
@@ -99,9 +106,9 @@ Aqui está uma visão geral da estrutura do projeto, com uma breve descrição d
 - **models:** Definição dos tipos TypeScript para objetos usados no projeto.
 
 ### Funcionalidades
-- **Listagem de Produtos:** Mostra uma lista de produtos obtidos da API.
-- **Carrinho de Compras:** Adiciona produtos ao carrinho e calcula o total.
-- **Finalização de Pedido:** Permite que o usuário finalize a compra.
+- **Listagem de Produtos:** Mostra o cardápio com preços em reais.
+- **Carrinho de Compras:** Adiciona produtos (até 10 unidades por item), altera quantidades, remove itens e calcula o total. O carrinho continua salvo se a página for recarregada.
+- **Finalização de Pedido:** Pede confirmação, envia o pedido e só esvazia o carrinho se o envio der certo.
 - **Gerenciamento de Estado com Easy-Peasy:** Controle centralizado do estado global.
 - **Chamadas de API com Axios:** Conexão com backend usando HTTP requests.
 

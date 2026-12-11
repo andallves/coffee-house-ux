@@ -1,37 +1,30 @@
-import {action, thunk} from 'easy-peasy';
-import {IOrder} from "../interface";
-import axios from "axios";
-import { Order } from '../../types/order.ts';
+import { action, computed, thunk } from "easy-peasy";
+import { v4 as uuidv4 } from "uuid";
+import { IOrder } from "../interface";
+import { createOrder } from "../../services/orderService";
+import { addProductToItems, orderTotal, removeItemById, setItemQuantity } from "../../utils/order";
 
 const order: IOrder = {
 	items: [],
-	totalPrice: 0,
-	addItem: action((state, payload) => {
-		state.items = [...state.items, payload];
-		state.totalPrice = state.items.reduce((prev, current) => prev + current.product.price * current.quantity, 0)
+	totalPrice: computed((state) => orderTotal(state.items)),
+	addProduct: action((state, product) => {
+		state.items = addProductToItems(state.items, product).items;
 	}),
-	updateItem: action((state, payload) => {
-		state.items = state.items.map((item) => {
-			state.totalPrice = state.items.reduce((prev, current) => prev + current.product.price * current.quantity, 0)
-			if(item.id === payload.id) return payload;
-			return item;
-		});
+	changeQuantity: action((state, { id, quantity }) => {
+		state.items = setItemQuantity(state.items, id, quantity);
 	}),
-	removeItem: action((state, payload) => {
-		state.items = state.items.filter((item) => item.id !== payload.id);
-		state.totalPrice = state.items.reduce((prev, current) => prev + current.product.price * current.quantity, 0)
+	removeItem: action((state, id) => {
+		state.items = removeItemById(state.items, id);
 	}),
 	clearOrder: action((state) => {
 		state.items = [];
-		state.totalPrice = state.items.reduce((prev, current) => prev + current.product.price * current.quantity, 0)
 	}),
-	saveOrder: thunk(async (_actions, payload: Order): Promise<void> => {
-		try {
-			await axios.post<Order>('/test', payload).then();
-		}
-		catch {
-			console.log("test")
-		}
+	saveOrder: thunk(async (actions, _payload, { getState }) => {
+		const { items } = getState();
+		if (!items.length) throw new Error("O pedido está vazio.");
+		const saved = await createOrder({ id: uuidv4(), items, totalPrice: orderTotal(items) });
+		actions.clearOrder();
+		return saved;
 	}),
 };
 

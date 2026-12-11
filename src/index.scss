@@ -42,3 +42,33 @@ body {
   background-image: var(--brown-gradient);
 }
 
+
+/* Texto só para leitores de tela */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Foco visível para quem navega pelo teclado */
+button:focus-visible,
+input:focus-visible {
+  outline: 0.2rem solid var(--chocolate);
+  outline-offset: 0.2rem;
+}
+
+button:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.menu-empty {
+  color: var(--text-gray);
+  font-family: var(--font-secondary), sans-serif;
+}
